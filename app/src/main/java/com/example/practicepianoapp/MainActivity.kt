@@ -20,11 +20,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,22 +87,58 @@ fun Main(modifier: Modifier = Modifier) {
         // 白鍵盤全体
         Row(modifier = Modifier.fillMaxSize()) {
             whiteKeys.forEach { mediaPlayer ->  // 各キーに対応するMediaPlayer
-                Box(    // 鍵盤1つ分
+                Box(
+                    // 鍵盤1つ分
                     modifier = Modifier
                         .padding(1.dp)  // 隣接キーとの隙間を開ける
                         .weight(1f) // 横幅を均等にする
                         .fillMaxHeight()    // 高さを最大まで使う
                         .border(1.dp, Color.Gray)   // 枠線をつける
-                        .clickable {
-                            mediaPlayer.seekTo(0)   // 先頭に移動する
-                            mediaPlayer.start()     // 再生
-                        }
-                )   // Box finish
-            }   // forEach finish
-        }   // 白鍵盤Row finish
-    }   // Box finish
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = { offset ->
+                                    mediaPlayer.seekTo(0)   // 先頭に移動する
+                                    mediaPlayer.start()     // 再生
 
+
+                                }
+                            )   // Box finish
+                        }, // forEach finish
+                )
+            }
+        }   // 白鍵盤Row finish
+
+    }   // Box finish
 }   // Main finish
+
+@Composable
+fun KeyBox(
+    modifier: Modifier = Modifier,
+    normalColor: Color,
+    pressesColor: Color,
+    onplay: () -> Unit,
+) {
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .border(1.dp, Color.Gray)
+            .background(if (pressed) pressesColor else normalColor)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        onplay()
+                        try {
+                            awaitRelease()
+                        } finally {
+                            pressed = false
+                        }
+
+                    }
+                )
+            }
+    )
+}
 
 @Preview(showBackground = true)
 @Composable
